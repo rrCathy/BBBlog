@@ -22,7 +22,7 @@
 ## 技术栈
 
 - **框架**：Next.js 16（App Router，TypeScript）——前后端一体，单进程单端口
-- **数据库**：SQLite（better-sqlite3）——零配置文件库，无需安装数据库服务
+- **数据库**：SQLite 内置于 Node 24（node:sqlite）——零原生依赖、零配置文件库，无需安装数据库服务
 - **样式**：Tailwind CSS 4——极简主义设计
 - **富文本**：TipTap（无头编辑器）；服务端 sanitize-html 白名单清洗防 XSS
 - **认证**：scrypt 加盐哈希（node:crypto）+ SQLite 会话表 + httpOnly Cookie

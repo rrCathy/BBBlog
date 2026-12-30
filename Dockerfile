@@ -1,13 +1,12 @@
 ARG NODE_IMAGE=node:24-alpine
 
-# ---------- 依赖安装（native 模块编译需要构建工具链） ----------
+# ---------- 依赖安装 ----------
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 ARG NPM_REGISTRY=https://registry.npmmirror.com
-RUN npm config set registry ${NPM_REGISTRY} \
-  && apk add --no-cache python3 make g++
+RUN npm config set registry ${NPM_REGISTRY}
 COPY package.json package-lock.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 
 # ---------- 构建 ----------
 FROM ${NODE_IMAGE} AS builder
