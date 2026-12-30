@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #b42318;
+  --font-song: Georgia, "Songti SC", "STSong", SimSun, serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: #fff;
+  color: #171717;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "PingFang SC",
+    "Hiragino Sans GB",
+    "Microsoft YaHei",
+    sans-serif;
+}
+
+::selection {
+  background: #b42318;
+  color: #fff;
+}
+
+/* 文章正文排版（富文本渲染区） */
+.prose-post {
+  line-height: 1.85;
+  word-break: break-word;
+}
+.prose-post p {
+  margin: 0 0 1em;
+}
+.prose-post h1,
+.prose-post h2,
+.prose-post h3 {
+  font-family: var(--font-song);
+  font-weight: 600;
+  margin: 1.6em 0 0.6em;
+  line-height: 1.4;
+}
+.prose-post h1 {
+  font-size: 1.5em;
+}
+.prose-post h2 {
+  font-size: 1.3em;
+}
+.prose-post h3 {
+  font-size: 1.15em;
+}
+.prose-post blockquote {
+  margin: 1.2em 0;
+  padding-left: 1em;
+  border-left: 3px solid #171717;
+  color: #525252;
+}
+.prose-post ul,
+.prose-post ol {
+  margin: 0 0 1em 1.6em;
+}
+.prose-post ul {
+  list-style: disc;
+}
+.prose-post ol {
+  list-style: decimal;
+}
+.prose-post li {
+  margin-bottom: 0.3em;
+}
+.prose-post code {
+  background: #f5f5f5;
+  padding: 0.15em 0.4em;
+  font-size: 0.92em;
+}
+.prose-post pre {
+  background: #171717;
+  color: #f5f5f5;
+  padding: 1em 1.2em;
+  overflow-x: auto;
+  margin: 0 0 1em;
+}
+.prose-post pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.prose-post img {
+  max-width: 100%;
+  height: auto;
+}
+.prose-post a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-post hr {
+  border: 0;
+  border-top: 1px solid #e5e5e5;
+  margin: 2em 0;
+}
