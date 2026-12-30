@@ -21,6 +21,14 @@ function excerptOf(text: string, max = 120): string {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
+/** 创建文章（内容须先经 sanitizePostHtml 清洗），返回新文章 id */
+export function createArticle(input: { authorId: number; title: string; html: string; text: string }): number {
+  const r = db
+    .prepare("INSERT INTO articles (author_id, title, content_html, content_text) VALUES (?, ?, ?, ?)")
+    .run(input.authorId, input.title, input.html, input.text);
+  return Number(r.lastInsertRowid);
+}
+
 /** 公开文章列表（支持标签筛选与分页） */
 export function listArticles(opts: { page?: number; tag?: string } = {}): ArticleListResult {
   const page = Math.max(1, Math.floor(opts.page ?? 1));

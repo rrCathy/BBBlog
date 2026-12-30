@@ -2,9 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
 import { hashPassword } from "@/lib/password";
+import { dataDir } from "@/lib/paths";
 
-const DATA_DIR = process.env.DATA_DIR || "./data";
-const DB_PATH = path.join(DATA_DIR, "bbblog.db");
+const DB_PATH = path.join(dataDir(), "bbblog.db");
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 

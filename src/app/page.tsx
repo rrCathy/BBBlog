@@ -26,7 +26,13 @@ export default async function Home({
 
       <div className="mt-6">
         {items.length === 0 ? (
-          <p className="py-24 text-center text-sm text-neutral-400">还没有文章</p>
+          <p className="py-24 text-center text-sm text-neutral-400">
+            还没有文章，去
+            <Link href="/write" className="underline underline-offset-4 hover:text-neutral-900">
+              写第一篇
+            </Link>
+            吧
+          </p>
         ) : (
           items.map((a) => <ArticleItem key={a.id} article={a} />)
         )}

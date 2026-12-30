@@ -27,6 +27,15 @@ body {
   color: #fff;
 }
 
+/* TipTap 编辑器占位符 */
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: #d4d4d4;
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
 /* 文章正文排版（富文本渲染区） */
 .prose-post {
   line-height: 1.85;
