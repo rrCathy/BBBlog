@@ -29,6 +29,48 @@ export function createArticle(input: { authorId: number; title: string; html: st
   return Number(r.lastInsertRowid);
 }
 
+export type ArticleDetail = {
+  id: number;
+  title: string;
+  contentHtml: string;
+  status: "published" | "draft";
+  authorId: number;
+  authorNickname: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** 按 id 取文章（含草稿，由调用方做可见性判断） */
+export function getArticle(id: number): ArticleDetail | null {
+  const row = db
+    .prepare(
+      `SELECT a.id, a.title, a.content_html, a.status, a.author_id, a.created_at, a.updated_at,
+              u.nickname AS author
+       FROM articles a JOIN users u ON u.id = a.author_id
+       WHERE a.id = ?`
+    )
+    .get(id) as
+    | { id: number; title: string; content_html: string; status: string; author_id: number; created_at: string; updated_at: string; author: string }
+    | undefined;
+  if (!row) return null;
+  return {
+    id: row.id,
+    title: row.title,
+    contentHtml: row.content_html,
+    status: row.status === "draft" ? "draft" : "published",
+    authorId: row.author_id,
+    authorNickname: row.author,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
+
+/** 用户能否查看该草稿（作者本人或管理员） */
+export function canViewDraft(article: ArticleDetail, user: { id: number; role: string } | null): boolean {
+  if (article.status === "published") return true;
+  return !!user && (user.id === article.authorId || user.role === "admin");
+}
+
 /** 公开文章列表（支持标签筛选与分页） */
 export function listArticles(opts: { page?: number; tag?: string } = {}): ArticleListResult {
   const page = Math.max(1, Math.floor(opts.page ?? 1));
