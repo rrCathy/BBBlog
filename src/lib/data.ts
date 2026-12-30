@@ -207,6 +207,71 @@ export function setCommentStatus(commentId: number, status: Exclude<CommentStatu
   return r.changes > 0;
 }
 
+/** 删除评论 */
+export function deleteComment(commentId: number): boolean {
+  const r = db.prepare("DELETE FROM comments WHERE id = ?").run(commentId);
+  return r.changes > 0;
+}
+
+export type AdminCommentRow = {
+  id: number;
+  articleId: number;
+  articleTitle: string;
+  content: string;
+  status: CommentStatus;
+  authorNickname: string;
+  createdAt: string;
+};
+
+/** 后台评论列表：按状态筛选，新评论在前 */
+export function adminListComments(
+  status?: CommentStatus,
+  page = 1
+): { items: AdminCommentRow[]; total: number; hasMore: boolean } {
+  const p = Math.max(1, Math.floor(page));
+  const where = status ? "c.status = ?" : "1=1";
+  const params: unknown[] = status ? [status] : [];
+
+  const total = (
+    db.prepare(`SELECT COUNT(*) AS c FROM comments c WHERE ${where}`).get(...params) as { c: number }
+  ).c;
+
+  const rows = db
+    .prepare(
+      `SELECT c.id, c.article_id, c.content, c.status, c.created_at, u.nickname AS author,
+              a.title AS article_title
+       FROM comments c
+       JOIN users u ON u.id = c.user_id
+       JOIN articles a ON a.id = c.article_id
+       WHERE ${where}
+       ORDER BY c.created_at DESC, c.id DESC
+       LIMIT ? OFFSET ?`
+    )
+    .all(...params, PAGE_SIZE, (p - 1) * PAGE_SIZE) as {
+    id: number;
+    article_id: number;
+    content: string;
+    status: string;
+    created_at: string;
+    author: string;
+    article_title: string;
+  }[];
+
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      articleId: r.article_id,
+      articleTitle: r.article_title,
+      content: r.content,
+      status: r.status as CommentStatus,
+      authorNickname: r.author,
+      createdAt: r.created_at,
+    })),
+    total,
+    hasMore: p * PAGE_SIZE < total,
+  };
+}
+
 /** 公开文章列表（支持标签筛选与分页） */
 export function listArticles(opts: { page?: number; tag?: string } = {}): ArticleListResult {
   const page = Math.max(1, Math.floor(opts.page ?? 1));
