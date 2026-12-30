@@ -40,6 +40,7 @@ yarn-error.log*
 # runtime data (sqlite db / uploads)
 /data
 /.test-data
+/dev.log
 
 # typescript
 *.tsbuildinfo
