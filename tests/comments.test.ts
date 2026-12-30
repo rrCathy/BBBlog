@@ -93,10 +93,8 @@ describe("评论列表可见性", () => {
     expect(readerView.length).toBe(1);
     expect(readerView[0].status).toBe("pending");
 
-    const adminId = Number(
-      db.prepare("SELECT id FROM users WHERE role = 'admin'").get() as { id: number }
-    );
-    const adminView = listArticleComments(articleId, { id: adminId, role: "admin" });
+    const adminRow = db.prepare("SELECT id FROM users WHERE role = 'admin'").get() as { id: number };
+    const adminView = listArticleComments(articleId, { id: adminRow.id, role: "admin" });
     expect(adminView.length).toBe(1);
 
     setCommentStatus(commentId, "approved");
@@ -113,8 +111,8 @@ describe("评论列表可见性", () => {
     const commentId = addComment({ articleId, userId: readerId, content: "垃圾内容" });
     setCommentStatus(commentId, "rejected");
 
-    const adminId = Number(db.prepare("SELECT id FROM users WHERE role = 'admin'").get() as { id: number });
-    expect(listArticleComments(articleId, { id: adminId, role: "admin" }).length).toBe(1);
+    const adminRow = db.prepare("SELECT id FROM users WHERE role = 'admin'").get() as { id: number };
+    expect(listArticleComments(articleId, { id: adminRow.id, role: "admin" }).length).toBe(1);
     expect(listArticleComments(articleId, { id: readerId, role: "user" }).length).toBe(0);
     expect(listArticleComments(articleId, null).length).toBe(0);
   });

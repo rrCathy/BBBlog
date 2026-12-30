@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import Database from "better-sqlite3";
+import { DatabaseSync } from "node:sqlite";
 import { hashPassword } from "@/lib/password";
 import { dataDir } from "@/lib/paths";
 
@@ -8,10 +8,12 @@ const DB_PATH = path.join(dataDir(), "bbblog.db");
 
 fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
 
-export const db = new Database(DB_PATH);
+// SQLite 内置于 Node 24（node:sqlite），零原生依赖，任何环境无需编译
+// timeout：构建期多 worker 并发初始化时的锁等待上限（默认 0 会立即报 "database is locked"）
+export const db = new DatabaseSync(DB_PATH, { timeout: 10_000 });
 
-db.pragma("journal_mode = WAL");
-db.pragma("foreign_keys = ON");
+db.exec("PRAGMA journal_mode = WAL;");
+db.exec("PRAGMA foreign_keys = ON;");
 
 db.exec(`
 CREATE TABLE IF NOT EXISTS users (
@@ -86,7 +88,10 @@ export function seedAdmin(): void {
       "INSERT INTO users (username, password_hash, nickname, role) VALUES (?, ?, ?, 'admin')"
     ).run(username, hashPassword(password), "管理员");
   } catch (err) {
-    if ((err as { code?: string }).code !== "SQLITE_CONSTRAINT_UNIQUE") throw err;
+    // node:sqlite 错误形状为 { code: 'ERR_SQLITE_ERROR', message }，better-sqlite3 为 SQLITE_CONSTRAINT_*
+    const e = err as { code?: string; message?: string };
+    const isUnique = e.message?.includes("UNIQUE constraint failed") || e.code === "SQLITE_CONSTRAINT_UNIQUE";
+    if (!isUnique) throw err;
   }
 }
 

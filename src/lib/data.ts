@@ -295,7 +295,7 @@ export function adminListComments(
 ): { items: AdminCommentRow[]; total: number; hasMore: boolean } {
   const p = Math.max(1, Math.floor(page));
   const where = status ? "c.status = ?" : "1=1";
-  const params: unknown[] = status ? [status] : [];
+  const params: string[] = status ? [status] : [];
 
   const total = (
     db.prepare(`SELECT COUNT(*) AS c FROM comments c WHERE ${where}`).get(...params) as { c: number }
@@ -343,7 +343,7 @@ export function listArticles(opts: { page?: number; tag?: string } = {}): Articl
   const tag = opts.tag?.trim() || undefined;
 
   const where = "a.status = 'published'" + (tag ? " AND a.id IN (SELECT at.article_id FROM article_tags at JOIN tags t ON t.id = at.tag_id WHERE t.name = ?)" : "");
-  const params: unknown[] = tag ? [tag] : [];
+  const params: string[] = tag ? [tag] : [];
 
   const total = (
     db.prepare(`SELECT COUNT(*) AS c FROM articles a WHERE ${where}`).get(...params) as { c: number }
