@@ -58,15 +58,17 @@ git push   # 同时推送 GitHub 与 CodeArts（CodeArts 会要求输入用户�
 2. 基本信息代码源选 「Repo」→ 选择 `BBBlog` → 默认分支 `main`。
 3. 构建模板选择 **npm**（Node.js 项目），构建步骤配置：
 
-   - **Node 版本**：选择 node22/node24 可用选项。
+   - **Node 版本**：选择可选的最新版本（≥22.13 或 24 更佳，可消除 EBADENGINE 警告）。
    - **构建命令**（在 npm 构建步骤的自定义命令里）：
 
      ```bash
-     npm ci --registry=https://registry.npmmirror.com
+     npm ci --ignore-scripts
      npm run lint
      npm test
      npm run build
      ```
+
+   > **为什么加 `--ignore-scripts`**：better-sqlite3 的 npm 包自带全平台预编译二进制（运行时自动加载，无需本地编译），但部分构建环境的旧版 Python（3.7）无法运行 node-gyp 10 的编译脚本。`--ignore-scripts` 跳过一切安装脚本，直接使用包内预编译产物（`.npmrc` 已配置 npmmirror 源加速下载）。
 
    - **上传软件包到软件发布库**步骤：包名 `bbblog-{{ build_number }}.tar.gz`，构建前先在命令末尾追加打包：
 
