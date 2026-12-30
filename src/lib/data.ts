@@ -71,6 +71,76 @@ export function canViewDraft(article: ArticleDetail, user: { id: number; role: s
   return !!user && (user.id === article.authorId || user.role === "admin");
 }
 
+export type CommentStatus = "pending" | "approved" | "rejected";
+
+export type CommentItem = {
+  id: number;
+  articleId: number;
+  content: string;
+  status: CommentStatus;
+  createdAt: string;
+  userId: number;
+  authorNickname: string;
+};
+
+export type CommentViewer = { id: number; role: string } | null;
+
+/** 发表评论（默认待审核） */
+export function addComment(input: { articleId: number; userId: number; content: string }): number {
+  const r = db
+    .prepare("INSERT INTO comments (article_id, user_id, content) VALUES (?, ?, ?)")
+    .run(input.articleId, input.userId, input.content);
+  return Number(r.lastInsertRowid);
+}
+
+/**
+ * 文章评论列表可见性：
+ * - 已通过：所有人可见
+ * - 待审核：作者本人与管理员可见
+ * - 已拒绝：仅管理员可见
+ */
+export function listArticleComments(articleId: number, viewer: CommentViewer): CommentItem[] {
+  const rows = db
+    .prepare(
+      `SELECT c.id, c.article_id, c.content, c.status, c.created_at, c.user_id,
+              u.nickname AS author
+       FROM comments c JOIN users u ON u.id = c.user_id
+       WHERE c.article_id = ?
+       ORDER BY c.created_at ASC, c.id ASC`
+    )
+    .all(articleId) as {
+    id: number;
+    article_id: number;
+    content: string;
+    status: string;
+    created_at: string;
+    user_id: number;
+    author: string;
+  }[];
+
+  return rows
+    .filter((r) => {
+      if (r.status === "approved") return true;
+      if (viewer?.role === "admin") return true;
+      return viewer !== null && r.user_id === viewer.id && r.status === "pending";
+    })
+    .map((r) => ({
+      id: r.id,
+      articleId: r.article_id,
+      content: r.content,
+      status: r.status as CommentStatus,
+      createdAt: r.created_at,
+      userId: r.user_id,
+      authorNickname: r.author,
+    }));
+}
+
+/** 评论状态流转（审核） */
+export function setCommentStatus(commentId: number, status: Exclude<CommentStatus, "pending">): boolean {
+  const r = db.prepare("UPDATE comments SET status = ? WHERE id = ?").run(status, commentId);
+  return r.changes > 0;
+}
+
 /** 公开文章列表（支持标签筛选与分页） */
 export function listArticles(opts: { page?: number; tag?: string } = {}): ArticleListResult {
   const page = Math.max(1, Math.floor(opts.page ?? 1));
