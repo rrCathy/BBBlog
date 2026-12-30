@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { canViewDraft, getArticle, listArticleComments } from "@/lib/data";
 import { CommentForm } from "@/components/CommentForm";
 import { CommentList } from "@/components/CommentList";
+import { ArticleActions } from "@/components/ArticleActions";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
   const user = await getCurrentUser();
   if (!canViewDraft(article, user)) notFound();
 
+  const canManage = !!user && (user.id === article.authorId || user.role === "admin");
   const viewer = user ? { id: user.id, role: user.role } : null;
   const comments = article.status === "published" ? listArticleComments(article.id, viewer) : [];
   const approvedCount = comments.filter((c) => c.status === "approved").length;
@@ -32,16 +34,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
       <h1 className="text-3xl font-semibold leading-snug tracking-tight" style={{ fontFamily: "var(--font-song)" }}>
         {article.title}
       </h1>
-      <p className="mt-4 text-sm text-neutral-400">
-        {article.authorNickname}
-        <span className="mx-1.5">·</span>
-        {article.createdAt.slice(0, 10)}
-        {article.status === "draft" && (
-          <>
-            <span className="mx-1.5">·</span>
-            <span className="text-neutral-900">草稿</span>
-          </>
-        )}
+      <p className="mt-4 flex items-center text-sm text-neutral-400">
+        <span>
+          {article.authorNickname}
+          <span className="mx-1.5">·</span>
+          {article.createdAt.slice(0, 10)}
+          {article.status === "draft" && (
+            <>
+              <span className="mx-1.5">·</span>
+              <span className="text-neutral-900">草稿</span>
+            </>
+          )}
+        </span>
+        {canManage && <ArticleActions id={article.id} />}
       </p>
       <hr className="my-8 border-neutral-100" />
       <div className="prose-post" dangerouslySetInnerHTML={{ __html: article.contentHtml }} />

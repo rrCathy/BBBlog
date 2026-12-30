@@ -40,6 +40,72 @@ export type ArticleDetail = {
   updatedAt: string;
 };
 
+/** 更新文章（内容须先经 sanitizePostHtml 清洗），返回是否存在 */
+export function updateArticle(
+  id: number,
+  input: { title: string; html: string; text: string }
+): boolean {
+  const r = db
+    .prepare(
+      "UPDATE articles SET title = ?, content_html = ?, content_text = ?, updated_at = datetime('now','localtime') WHERE id = ?"
+    )
+    .run(input.title, input.html, input.text, id);
+  return r.changes > 0;
+}
+
+/** 删除文章（级联删除标签关联与评论） */
+export function deleteArticle(id: number): boolean {
+  const r = db.prepare("DELETE FROM articles WHERE id = ?").run(id);
+  return r.changes > 0;
+}
+
+export type AdminArticleRow = {
+  id: number;
+  title: string;
+  status: "published" | "draft";
+  authorNickname: string;
+  commentCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+/** 后台文章列表：包含草稿，按更新时间倒序 */
+export function listAllArticles(page = 1): { items: AdminArticleRow[]; total: number; hasMore: boolean } {
+  const p = Math.max(1, Math.floor(page));
+  const total = (db.prepare("SELECT COUNT(*) AS c FROM articles").get() as { c: number }).c;
+  const rows = db
+    .prepare(
+      `SELECT a.id, a.title, a.status, a.created_at, a.updated_at, u.nickname AS author,
+        (SELECT COUNT(*) FROM comments c WHERE c.article_id = a.id AND c.status = 'approved') AS comment_count
+       FROM articles a JOIN users u ON u.id = a.author_id
+       ORDER BY a.updated_at DESC, a.id DESC
+       LIMIT ? OFFSET ?`
+    )
+    .all(PAGE_SIZE, (p - 1) * PAGE_SIZE) as {
+    id: number;
+    title: string;
+    status: string;
+    created_at: string;
+    updated_at: string;
+    author: string;
+    comment_count: number;
+  }[];
+
+  return {
+    items: rows.map((r) => ({
+      id: r.id,
+      title: r.title,
+      status: r.status === "draft" ? "draft" : "published",
+      authorNickname: r.author,
+      commentCount: r.comment_count,
+      createdAt: r.created_at,
+      updatedAt: r.updated_at,
+    })),
+    total,
+    hasMore: p * PAGE_SIZE < total,
+  };
+}
+
 /** 按 id 取文章（含草稿，由调用方做可见性判断） */
 export function getArticle(id: number): ArticleDetail | null {
   const row = db
