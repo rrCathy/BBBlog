@@ -12,6 +12,9 @@ export async function TopNav() {
           BBBlog
         </Link>
         <div className="flex items-center gap-5 text-sm text-neutral-600">
+          <Link href="/archive" className="hover:text-neutral-900">
+            归档
+          </Link>
           <Link href="/write" className="hover:text-neutral-900">
             写文章
           </Link>
