@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Editor } from "@/components/Editor";
 
 type Props = {
-  initial?: { id: number; title: string; html: string };
+  initial?: { id: number; title: string; html: string; tags: string[] };
 };
 
 export function WriteClient({ initial }: Props) {
@@ -14,8 +14,20 @@ export function WriteClient({ initial }: Props) {
 
   const [title, setTitle] = useState(initial?.title ?? "");
   const [html, setHtml] = useState(initial?.html ?? "");
+  const [tagsInput, setTagsInput] = useState(initial?.tags.join(" ") ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+
+  function parseTags(input: string): string[] | null {
+    const tags: string[] = [];
+    for (const raw of input.split(/[\s,，、]+/)) {
+      const t = raw.trim();
+      if (!t) continue;
+      if (t.length > 12) return null;
+      if (!tags.includes(t)) tags.push(t);
+    }
+    return tags.length > 5 ? null : tags;
+  }
 
   async function save() {
     setError("");
@@ -27,12 +39,17 @@ export function WriteClient({ initial }: Props) {
       setError("正文不能为空");
       return;
     }
+    const tags = parseTags(tagsInput);
+    if (tags === null) {
+      setError("标签最多 5 个，每个不超过 12 字");
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch(editing ? `/api/articles/${initial!.id}` : "/api/articles", {
         method: editing ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: title.trim(), content: html }),
+        body: JSON.stringify({ title: title.trim(), content: html, tags }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -59,6 +76,13 @@ export function WriteClient({ initial }: Props) {
         maxLength={100}
         className="mt-6 w-full border-b border-neutral-200 pb-3 text-2xl font-semibold tracking-tight outline-none placeholder:text-neutral-300 focus:border-neutral-900"
         style={{ fontFamily: "var(--font-song)" }}
+      />
+
+      <input
+        value={tagsInput}
+        onChange={(e) => setTagsInput(e.target.value)}
+        placeholder="标签（空格分隔，最多 5 个，如：生活 技术 随笔）"
+        className="mt-4 w-full border-b border-neutral-200 pb-2 text-sm outline-none placeholder:text-neutral-300 focus:border-neutral-900"
       />
 
       <div className="mt-6">

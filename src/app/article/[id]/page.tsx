@@ -1,6 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
-import { canViewDraft, getArticle, listArticleComments } from "@/lib/data";
+import { canViewDraft, getArticle, getArticleTags, listArticleComments } from "@/lib/data";
 import { CommentForm } from "@/components/CommentForm";
 import { CommentList } from "@/components/CommentList";
 import { ArticleActions } from "@/components/ArticleActions";
@@ -24,6 +25,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
   const user = await getCurrentUser();
   if (!canViewDraft(article, user)) notFound();
 
+  const tags = getArticleTags(article.id);
   const canManage = !!user && (user.id === article.authorId || user.role === "admin");
   const viewer = user ? { id: user.id, role: user.role } : null;
   const comments = article.status === "published" ? listArticleComments(article.id, viewer) : [];
@@ -34,7 +36,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
       <h1 className="text-3xl font-semibold leading-snug tracking-tight" style={{ fontFamily: "var(--font-song)" }}>
         {article.title}
       </h1>
-      <p className="mt-4 flex items-center text-sm text-neutral-400">
+      <p className="mt-4 flex flex-wrap items-center text-sm text-neutral-400">
         <span>
           {article.authorNickname}
           <span className="mx-1.5">·</span>
@@ -46,6 +48,19 @@ export default async function ArticlePage({ params }: { params: Promise<{ id: st
             </>
           )}
         </span>
+        {tags.length > 0 && (
+          <span className="mt-1 flex flex-wrap gap-1.5">
+            {tags.map((t) => (
+              <Link
+                key={t}
+                href={`/?tag=${encodeURIComponent(t)}`}
+                className="border border-neutral-200 px-1.5 py-px text-xs text-neutral-500 transition-colors hover:border-neutral-900 hover:text-neutral-900"
+              >
+                {t}
+              </Link>
+            ))}
+          </span>
+        )}
         {canManage && <ArticleActions id={article.id} />}
       </p>
       <hr className="my-8 border-neutral-100" />

@@ -223,6 +223,71 @@ export type AdminCommentRow = {
   createdAt: string;
 };
 
+/** 重建文章的标签关联（upsert 标签） */
+export function setArticleTags(articleId: number, tags: string[]): void {
+  db.prepare("DELETE FROM article_tags WHERE article_id = ?").run(articleId);
+  const upsertTag = db.prepare("INSERT INTO tags (name) VALUES (?) ON CONFLICT(name) DO NOTHING");
+  const findTag = db.prepare("SELECT id FROM tags WHERE name = ?");
+  const link = db.prepare("INSERT OR IGNORE INTO article_tags (article_id, tag_id) VALUES (?, ?)");
+  for (const name of tags) {
+    upsertTag.run(name);
+    const tag = findTag.get(name) as { id: number };
+    link.run(articleId, tag.id);
+  }
+}
+
+/** 文章的标签名列表 */
+export function getArticleTags(articleId: number): string[] {
+  const rows = db
+    .prepare(
+      `SELECT t.name FROM article_tags at JOIN tags t ON t.id = at.tag_id
+       WHERE at.article_id = ? ORDER BY t.id ASC`
+    )
+    .all(articleId) as { name: string }[];
+  return rows.map((r) => r.name);
+}
+
+/** 全部标签与已发布文章计数 */
+export function listTagsWithCounts(): { name: string; count: number }[] {
+  return db
+    .prepare(
+      `SELECT t.name, COUNT(DISTINCT a.id) AS count
+       FROM tags t
+       JOIN article_tags at ON at.tag_id = t.id
+       JOIN articles a ON a.id = at.article_id AND a.status = 'published'
+       GROUP BY t.name
+       ORDER BY count DESC, t.name ASC`
+    )
+    .all() as { name: string; count: number }[];
+}
+
+export type ArchiveGroup = {
+  month: string;
+  articles: { id: number; title: string }[];
+};
+
+/** 归档：已发布文章按年月分组，新月份在前 */
+export function listArchive(): ArchiveGroup[] {
+  const rows = db
+    .prepare(
+      `SELECT id, title, strftime('%Y-%m', created_at) AS month
+       FROM articles WHERE status = 'published'
+       ORDER BY created_at DESC, id DESC`
+    )
+    .all() as { id: number; title: string; month: string }[];
+
+  const groups: ArchiveGroup[] = [];
+  for (const row of rows) {
+    let group = groups.find((g) => g.month === row.month);
+    if (!group) {
+      group = { month: row.month, articles: [] };
+      groups.push(group);
+    }
+    group.articles.push({ id: row.id, title: row.title });
+  }
+  return groups;
+}
+
 /** 后台评论列表：按状态筛选，新评论在前 */
 export function adminListComments(
   status?: CommentStatus,

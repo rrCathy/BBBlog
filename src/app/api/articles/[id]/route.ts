@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { jsonError, requireUser } from "@/lib/api";
-import { canViewDraft, deleteArticle, getArticle, updateArticle } from "@/lib/data";
+import { canViewDraft, deleteArticle, getArticle, setArticleTags, updateArticle } from "@/lib/data";
 import { sanitizePostHtml, htmlToText } from "@/lib/sanitize";
-import { asString } from "@/lib/validate";
+import { asString, asTags } from "@/lib/validate";
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
@@ -35,9 +35,13 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const rawHtml = asString(body?.content, { min: 1, max: 50000, trim: false });
   if (!title) return jsonError("标题需为 1-100 字", 400);
   if (!rawHtml) return jsonError("正文不能为空", 400);
+  // tags 为 undefined 表示不修改；传数组则整体替换
+  const tags = body && "tags" in body ? asTags(body.tags) : undefined;
+  if (tags === null) return jsonError("标签最多 5 个，每个 1-12 字", 400);
 
   const html = sanitizePostHtml(rawHtml);
   updateArticle(id, { title, html, text: htmlToText(html) });
+  if (tags) setArticleTags(id, tags);
 
   return NextResponse.json({ ok: true });
 }
