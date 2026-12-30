@@ -3,7 +3,7 @@ import { db, seedAdmin } from "@/db";
 /** 清空全部业务表并重建种子管理员（测试隔离用） */
 export function resetDb(): void {
   db.exec(
-    "DELETE FROM comments; DELETE FROM article_tags; DELETE FROM tags; DELETE FROM articles; DELETE FROM sessions; DELETE FROM users;"
+    "DELETE FROM comments; DELETE FROM article_tags; DELETE FROM tags; DELETE FROM articles; DELETE FROM sessions; DELETE FROM verification_codes; DELETE FROM users;"
   );
   seedAdmin();
 }
