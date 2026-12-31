@@ -68,9 +68,9 @@ git push   # 同时推送 GitHub 与 CodeArts（CodeArts 会要求输入用户�
      npm run build
      ```
 
-   > **为什么加 `--ignore-scripts`**：better-sqlite3 的 npm 包自带全平台预编译二进制（运行时自动加载，无需本地编译），但部分构建环境的旧版 Python（3.7）无法运行 node-gyp 10 的编译脚本。`--ignore-scripts` 跳过一切安装脚本，直接使用包内预编译产物（`.npmrc` 已配置 npmmirror 源加速下载）。
+   > **为什么加 `--ignore-scripts`**：本项目数据库改用 Node 内置的 `node:sqlite`（Node 24），项目**不再有任何原生依赖**（无 better-sqlite3、无 node-gyp、无需编译、无需老版 Python）。`--ignore-scripts` 保留为保险（跳过未来任何意外的安装脚本），不改变依赖安装结果。同时 Node 版本请选 ≥22.13 或 24，以消除 EBADENGINE 警告。
 
-   - **上传软件包到软件发布库**步骤：包名 `bbblog-{{ build_number }}.tar.gz`，构建前先在命令末尾追加打包：
+   - **上传软件包到软件发布库**步骤：包名 `bbblog.tar.gz`，**构建包路径填 `./bbblog.tar.gz`**（模板默认的 `/dist/*` 会因找不到文件报 `DEV.CB.022001`）。构建前先在命令末尾追加打包：
 
      ```bash
      tar czf bbblog.tar.gz .next/standalone .next/static public Dockerfile docker-compose.yml docs
